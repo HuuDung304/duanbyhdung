@@ -16,6 +16,7 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
     Object.assign(window.AppState.grades.s1,{s3a:7.5,s3b:'',s10a:0,s4a:null});
    });
    await page.evaluate(()=>window.switchTab('tab-cumulative'));
+   assert.equal(await page.locator('#cumulativeTableBody tr[data-student-id="s1"] td').nth(5).innerText(),'2/11 (tích lũy)');
    await page.locator('#cumulativeTableBody .btn-open-transcript[data-id="s1"]').click();
    const modal=page.locator('#modalTranscriptDetail');assert.equal(await modal.isVisible(),true);
    assert.doesNotMatch(await page.locator('#transcriptModalTitle').innerText(),/toàn khóa/i);

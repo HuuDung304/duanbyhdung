@@ -2771,7 +2771,7 @@ export function renderCumulativeTable() {
         </td>
         <td class="py-2.5 px-2 text-center text-slate-600">${escapeHTML(s.rank)}</td>
         <td class="py-2.5 px-2 text-center font-bold text-army-800">${escapeHTML(s.class)}</td>
-        <td class="py-2.5 px-2 text-center font-bold text-emerald-700">${passedTC} / ${totalCourseTC} TC</td>
+        <td class="py-2.5 px-2 text-center font-bold text-emerald-700">${passedTC}/${totalCourseTC} (tích lũy)</td>
         <td class="py-2.5 px-3 text-center font-black text-slate-950 bg-gold-200/80 text-sm">${gpa10.toFixed(2)}</td>
         <td class="py-2.5 px-3 text-center">${getClassificationBadge(rank)}</td>
         <td class="py-2.5 px-2 text-center font-extrabold text-blue-800 bg-blue-50/60 text-xs">${gpa4.toFixed(2)} / 4.00</td>
