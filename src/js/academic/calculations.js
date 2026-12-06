@@ -1,5 +1,9 @@
 // Dependencies are injected by grades.js; this module does not import the application shell.
 export function createGradeCalculations(context) {
+  function getCumulativeSubjects(className) {
+    return context.getSubjectsForClass(className).filter(subject => Number(subject.semester) !== 1);
+  }
+
   function calculateSemesterGPA(studentId, semester) {
     const student = context.AppState.students.find(s => s.id === studentId);
     const studentClass = student ? student.class : context.AppState.currentSheetClass;
@@ -94,7 +98,7 @@ export function createGradeCalculations(context) {
     const student = context.AppState.students.find(s => s.id === studentId);
     const studentClass = student ? student.class : context.AppState.currentSheetClass;
     const studentGrades = context.AppState.grades[studentId] || {};
-    const applicableSubjects = context.getSubjectsForClass(studentClass);
+    const applicableSubjects = getCumulativeSubjects(studentClass);
 
     let totalPoints = 0;
     let totalCredits = 0;
@@ -126,7 +130,7 @@ export function createGradeCalculations(context) {
   }
 
   function getTotalCourseCredits(className = 'OTQS1') {
-    return context.getSubjectsForClass(className).reduce((sum, s) => sum + Number(s.credits || 0), 0);
+    return getCumulativeSubjects(className).reduce((sum, s) => sum + Number(s.credits || 0), 0);
   }
 
 
@@ -212,7 +216,7 @@ export function createGradeCalculations(context) {
     const student = context.AppState.students.find(s => s.id === studentId);
     const studentClass = student ? student.class : context.AppState.currentSheetClass;
     const studentGrades = context.AppState.grades[studentId] || {};
-    const subjs = context.getSubjectsForClass(studentClass);
+    const subjs = getCumulativeSubjects(studentClass);
 
     let totalPoints = 0;
     let totalCredits = 0;
@@ -231,7 +235,7 @@ export function createGradeCalculations(context) {
     const student = context.AppState.students.find(s => s.id === studentId);
     const studentClass = student ? student.class : context.AppState.currentSheetClass;
     const studentGrades = context.AppState.grades[studentId] || {};
-    const subjs = context.getSubjectsForClass(studentClass);
+    const subjs = getCumulativeSubjects(studentClass);
 
     let passedCredits = 0;
     subjs.forEach(sub => {

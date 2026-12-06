@@ -22,11 +22,26 @@ test('calculation module weights credits and excludes subjects belonging to anot
   const {context:c}=fixture();
   assert.equal(c.calculateSemesterGPA('a',1),8);
   assert.equal(c.calculateAcademicYearGPA('a',1),7);
-  assert.equal(c.calculateYearGPA('a'),7);
-  assert.equal(c.calculateCumulativeGPA4('a'),2.875);
-  assert.equal(c.calculateCreditsPassed('a'),4);
+  assert.equal(c.calculateSemesterGPA4('a',1),3.5);
+  assert.equal(c.calculateAcademicYearGPA4('a',1),2.875);
   assert.equal(c.getDebtSubjects('a').length,0);
   assert.equal(c.getDebtSubjects('b')[0].score,3.99);
+});
+
+test('cumulative GPA and credits exclude semester 1 while including semester 1 of later years',()=>{
+  const {context:c,state}=fixture();
+  state.subjects[0].semester='1';
+  state.subjects.push({id:'later',class:'OTQS1',semester:3,credits:3});
+  state.grades.a.later=8;
+
+  assert.equal(c.calculateCourseGPA10('a'),7);
+  assert.equal(c.calculateCumulativeGPA4('a'),2.875);
+  assert.equal(c.calculateCourseGPA3('a'),(7/10)*3);
+  assert.equal(c.calculateCreditsPassed('a'),4);
+  assert.equal(c.getTotalCourseCredits('OTQS1'),4);
+  assert.equal(c.calculateCourseGPA10('b'),0);
+  assert.equal(c.calculateCumulativeGPA4('b'),0);
+  assert.equal(c.getTotalCourseCredits('TTG1'),0);
 });
 
 test('module services read replaced live state rather than retaining a stale snapshot',()=>{
@@ -41,8 +56,8 @@ test('module services read replaced live state rather than retaining a stale sna
 test('report statistics use the same classification and failure rules as the calculation module',()=>{
   const {context:c,state}=fixture();
   const stats=c.computeReportAcademicStats(state.students,'course');
-  assert.equal(stats.rankCounts['Khá'],1);
-  assert.equal(stats.rankCounts['Kém'],1);
+  assert.equal(stats.avgGpa,'2.00');
+  assert.equal(stats.rankCounts['Kém'],2);
   assert.equal(stats.failedCourseInstances,1);
   assert.equal(c.REPORT_RANK_LEVELS.length,7);
   assert.equal(c.getReportClassification(8.99),'Giỏi');
@@ -67,5 +82,5 @@ test('grade conversion follows all new boundaries without gaps and retains missi
   for(const score of [null,undefined,'']) assert.equal(c.getGradeLetterAndScale4(score).letter,'-');
   assert.equal(c.getGradeLetterAndScale4('8.5').scale4,3.7);
   state.grades.a={m:8.5,p:9};
-  assert.ok(Math.abs(c.calculateCumulativeGPA4('a')-3.775)<1e-10);
+  assert.ok(Math.abs(c.calculateAcademicYearGPA4('a',1)-3.775)<1e-10);
 });
