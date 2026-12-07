@@ -345,13 +345,15 @@ export async function upsertSubjectsBulkToSupabase(subjectsList = []) {
  */
 export async function deleteSubjectFromSupabase(subjectId) {
   assertDatabaseWriteAllowed();
+  if (globalThis.AppState?.role !== 'admin') throw new Error('Chỉ Admin được xóa môn học.');
   if (!subjectId) return;
   const client = getSupabaseClient();
-  const subId = String(subjectId);
   beginSupabaseWrite();
   try {
-    await executeWithRetry(() => client.from(TABLES.GRADES).delete().eq('subject_id', subId));
-    return await executeWithRetry(() => client.from(TABLES.SUBJECTS).delete().eq('id', subId));
+    // The subject foreign key cascades to grades in the same database transaction.
+    const result = await executeWithRetry(() => client.from(TABLES.SUBJECTS).delete().eq('id', String(subjectId)));
+    if (result?.error) throw new Error(result.error.message);
+    return result;
   } finally {
     endSupabaseWrite();
   }

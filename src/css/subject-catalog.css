@@ -27,6 +27,7 @@ body.bento-app .subject-catalog #settingsSemestersContainer{display:flex;flex-di
 .catalog-table-scroll .catalog-has-grades{color:#047857;font-weight:650;white-space:nowrap}
 .catalog-table-scroll .catalog-credits{font-weight:750;font-variant-numeric:tabular-nums}
 .catalog-table-scroll .btn-edit-subj{padding:9px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:700;min-height:40px}
+.catalog-table-scroll .btn-del-subj{display:block;margin-top:6px;padding:9px 14px;background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;border-radius:10px;font-size:13px;font-weight:700;min-height:40px;white-space:nowrap}
 .catalog-table-scroll .catalog-empty{text-align:center;color:#64748b;padding:30px}
 body.bento-app #modalAddSubject>div{max-width:640px;max-height:92dvh;display:flex;flex-direction:column}
 #modalAddSubject #formAddSubject{overflow-y:auto;min-height:0}

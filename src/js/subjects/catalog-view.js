@@ -54,6 +54,13 @@ export function renderSubjectCatalog(context){
       const action=node('td');
       if(state.role==='admin'||scope&&targets.length===1&&targets[0]===scope){const edit=node('button','btn-edit-subj','Sửa');edit.type='button';edit.dataset.id=subject.id;edit.setAttribute('aria-label',`Sửa ${getName(subject)}, học kỳ ${semester}`);action.append(edit);}
       else action.textContent=scope&&targets.length>1?'Admin quản lý':'Chỉ xem';
+      if (state.role === 'admin') {
+        const remove = node('button', 'btn-del-subj', 'Xóa môn');
+        remove.type = 'button';
+        remove.dataset.id = subject.id;
+        remove.setAttribute('aria-label', `Xóa môn ${getName(subject)}, học kỳ ${semester}`);
+        action.append(remove);
+      }
       row.append(action);body.append(row);
     }
     if(!subjects.length){const row=node('tr'),cell=node('td','catalog-empty','Chưa có môn học trong học kỳ này');cell.colSpan=5;row.append(cell);body.append(row);}

@@ -7,12 +7,20 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
    const tables={students:[{id:'s1',code:'HV001',name:'Nguyễn Minh Anh',class:'OTQS1',dob:'2003-02-01',current_lang_level:'A2',achievements:['Chiến sĩ tiên tiến 2025']},{id:'s2',code:'HV002',name:'Trần Hải Nam',class:'OTQS1',dob:'2004-03-02',current_lang_level:'A1'},{id:'s3',code:'HV003',name:'Lê Minh Đức',class:'TTG1',dob:'2002-04-03',current_lang_level:'B1.1'}],subjects:[{id:'math',code:'MATH',name:'Toán cao cấp',credits:3,semester:1,category:'common'},{id:'phys',code:'PHYS',name:'Vật lý đại cương',credits:2,semester:2,category:'common'}],grades:[{student_id:'s1',subject_id:'math',score:9},{student_id:'s1',subject_id:'phys',score:3.99},{student_id:'s2',subject_id:'math',score:4}],languages:[],unit_settings:[{unit_id:'daidoi460',required_lang_standard:'A2',locks:{},audit_logs:[]}]};
    tables.subjects.push({id:'legacy-ttqs',code:'TTQS',name:'TTQS',semester:1,credits:1,category:'common'});
    tables.grades.push({student_id:'s1',subject_id:'legacy-ttqs',score:8.2},{student_id:'s3',subject_id:'legacy-ttqs',score:0});
-   const originalGrades=JSON.stringify(tables.grades),writes=[];let denyNext=false;
+   const originalGrades=JSON.stringify(tables.grades),writes=[],deletions=[];let denyNext=false;
    const context=await browser.newContext({viewport:{width,height:1000},acceptDownloads:true});
    await context.addInitScript(()=>sessionStorage.setItem('dd460_auth_session',JSON.stringify({type:'admin',displayName:'Admin kiểm thử'})));
    await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname==='127.0.0.1')return route.continue();if(u.hostname==='cdn.tailwindcss.com')return route.fulfill({contentType:'text/javascript',body:'window.tailwind={};'});if(u.pathname.includes('/xlsx@'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(require.resolve('xlsx/dist/xlsx.full.min.js'),'utf8')});if(u.hostname.endsWith('.supabase.co')){
     const request=route.request(),table=u.pathname.split('/').pop();
-    if(request.method()==='DELETE')throw new Error('Curriculum must never delete fixture data');
+    if(request.method()==='DELETE'){
+      const id=u.searchParams.get('id');
+      assert.equal(table,'subjects');assert.equal(id,'eq.math');
+      deletions.push(id);
+      if(denyNext){denyNext=false;return route.fulfill({status:400,json:{message:'Fixture denied'},headers:{'access-control-allow-origin':'*'}});}
+      tables.subjects=tables.subjects.filter(s=>s.id!=='math');
+      tables.grades=tables.grades.filter(g=>g.subject_id!=='math');
+      return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});
+    }
     if(request.method()==='POST'){
       const raw=request.postDataJSON(),rows=Array.isArray(raw)?raw:[raw];writes.push({table,rows:JSON.parse(JSON.stringify(rows))});
       if(table==='subjects'&&denyNext){denyNext=false;return route.fulfill({status:400,json:{code:'42501',message:'Fixture denied'},headers:{'access-control-allow-origin':'*'}});}
@@ -90,9 +98,36 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
    const values=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1}).flat();assert.ok(values.includes(literal));assert.ok(values.includes(exact));assert.ok(!values.includes('Môn B'));
    await page.evaluate(()=>window.AuthState.setUser({type:'company_officer',displayName:'Cán bộ'}));await navigateSettings();
    assert.equal(await page.locator('.subject-catalog .btn-add-to-sem').count(),0);assert.equal(await page.locator('.subject-catalog .btn-edit-subj').count(),0);
+   assert.equal(await page.locator('.btn-del-subj').count(),0);
    await page.evaluate(()=>window.AuthState.setUser({type:'class_account',class:'OTQS1'}));await navigateSettings();
    assert.equal(await page.locator('#subjectCatalogClass').isDisabled(),true);assert.equal(await page.locator('.btn-edit-subj[data-id="legacy-ttqs"]').count(),0);
    assert.equal(await page.locator(`.btn-edit-subj[data-id="${first.id}"]`).count(),1);
+   assert.equal(await page.locator('.btn-del-subj').count(),0);
+   const tryDelete=()=>page.evaluate(async()=>{
+    const {deleteSubject}=await import(new URL('./src/js/grades.js',document.baseURI).href);
+    await deleteSubject('math');
+   });
+   await tryDelete();assert.equal(deletions.length,0);
+   await page.evaluate(()=>window.AuthState.setUser({type:'admin',displayName:'Admin kiểm thử'}));await navigateSettings();
+   const remove=page.locator('.btn-del-subj[data-id="math"]');
+   const dialog=page.getByRole('dialog',{name:'Xóa môn học?'});
+   await remove.click();assert.match(await dialog.innerText(),/Toán cao cấp/);
+   await dialog.getByRole('button',{name:'Hủy',exact:true}).click();
+   await dialog.waitFor({state:'hidden'});assert.equal(deletions.length,0);
+   const confirmDelete=async()=>{
+    await remove.click();
+    await dialog.locator('input').fill('XÓA MÔN');
+    await dialog.getByRole('button',{name:'Xác nhận xóa'}).click();
+   };
+   denyNext=true;await confirmDelete();
+   await page.getByText('Không thể xóa môn học: Fixture denied').waitFor();
+   assert.equal(await remove.count(),1);
+   assert.equal(await page.evaluate(()=>window.AppState.grades.s1.math),9);
+   await confirmDelete();await remove.waitFor({state:'detached'});
+   assert.equal(await page.evaluate(()=>window.AppState.grades.s1.math),undefined);
+   assert.deepEqual(deletions,['eq.math','eq.math']);
+   assert.deepEqual(tables.grades,JSON.parse(originalGrades).filter(g=>g.subject_id!=='math'));
+   console.log(`PASS: ${width}px admin-only subject deletion, cancel, rejected request, and retry`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
    console.log(`PASS: ${width}px TH1/TH2, separate same-name semesters, exact Excel names, graded-scope protection, stable legacy IDs, unchanged database grades and retry-safe local state`);
    await context.close();

@@ -1928,46 +1928,36 @@ export function renderAuditLog() {
 
 // --- 10. QUẢN LÝ DANH MỤC MÔN HỌC: MÔN HỌC CHUNG & MÔN HỌC CHUYÊN NGÀNH ---
 export async function deleteSubject(subjectId, triggerBtn = null) {
-  if (AppState.role === 'company_officer') { showToast('Tài khoản cán bộ chỉ được xem.', 'error'); return; }
-  if (!subjectId) return;
-  const subj = AppState.subjects.find(s => s.id === subjectId);
-  if (!subj) return;
-
-  const classScope = getCurrentUserClassScope();
-  if (AppState.role === 'student') {
-    showToast('Học viên không có quyền xóa môn học!', 'error');
+  if (AppState.role !== 'admin') {
+    showToast('Chỉ Admin được xóa môn học.', 'error');
     return;
   }
-  const targetClasses = getSubjectTargetClasses(subj);
-  if (classScope && (subj.category !== 'specialized' || !targetClasses.includes(classScope))) {
-    showToast(`Tài khoản Lớp ${classScope} chỉ được phép xóa môn chuyên ngành thuộc lớp ${classScope}!`, 'error');
-    return;
-  }
+  const subject = AppState.subjects.find(s => s.id === subjectId);
+  if (!subject) return;
 
   await withButtonLock(triggerBtn, '⏳ Đang xử lý...', async () => {
-    // Nếu tài khoản Lớp xóa môn chuyên ngành đang gắn cho nhiều lớp thì chỉ gỡ lớp đó ra khỏi danh sách lớp của môn
-    if (classScope && targetClasses.length > 1) {
-      const remaining = targetClasses.filter(c => c !== classScope);
-      subj.targetClasses = remaining;
-      subj.targetClass = remaining.join(', ');
-      await upsertSubjectToSupabase(subj);
-      logAuditTrail('', subjectId, subj.name, `Gỡ khỏi Lớp ${classScope}`, `Cập nhật lớp môn chuyên ngành ${subj.code} trên Supabase`);
-      updateAllViews();
-      showToast(`Đã gỡ môn ${subj.name} khỏi Lớp ${classScope}!`, 'success');
+    const name = getFullSubjectName(subject);
+    const confirmed = await requestDestructiveConfirmation({
+      title: 'Xóa môn học?',
+      message: `Môn ${name} (học kỳ ${subject.semester}) và toàn bộ điểm của môn này sẽ bị xóa khỏi các lớp áp dụng. Thao tác này không thể hoàn tác.`,
+      phrase: 'XÓA MÔN'
+    });
+    if (!confirmed || AppState.role !== 'admin' || !AppState.subjects.some(s => s.id === subjectId)) return;
+
+    try {
+      await deleteSubjectFromSupabase(subjectId);
+    } catch (error) {
+      showToast(`Không thể xóa môn học: ${error.message}`, 'error');
       return;
     }
 
     AppState.subjects = AppState.subjects.filter(s => s.id !== subjectId);
-    Object.keys(AppState.grades).forEach(stId => {
-      if (AppState.grades[stId] && AppState.grades[stId][subjectId] !== undefined) {
-        delete AppState.grades[stId][subjectId];
-      }
-    });
-
-    await deleteSubjectFromSupabase(subjectId);
-    logAuditTrail('', subjectId, subj.name, 'Đã xóa', `Xóa vĩnh viễn môn học ${subj.name} (${subj.code}) trên Supabase`);
+    for (const grades of Object.values(AppState.grades)) {
+      if (grades) delete grades[subjectId];
+    }
+    logAuditTrail('', subjectId, name, 'Đã xóa', `Xóa vĩnh viễn môn học ${name} (${subject.code}) trên Supabase`);
     updateAllViews();
-    showToast(`Đã xóa vĩnh viễn môn ${subj.name} (${subj.code}) trên Supabase!`, 'success');
+    showToast(`Đã xóa môn ${name}.`, 'success');
   });
 }
 
