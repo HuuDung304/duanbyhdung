@@ -1939,8 +1939,7 @@ export async function deleteSubject(subjectId, triggerBtn = null) {
     const name = getFullSubjectName(subject);
     const confirmed = await requestDestructiveConfirmation({
       title: 'Xóa môn học?',
-      message: `Môn ${name} (học kỳ ${subject.semester}) và toàn bộ điểm của môn này sẽ bị xóa khỏi các lớp áp dụng. Thao tác này không thể hoàn tác.`,
-      phrase: 'XÓA MÔN'
+      message: `Môn ${name} (học kỳ ${subject.semester}) và toàn bộ điểm của môn này sẽ bị xóa khỏi các lớp áp dụng. Thao tác này không thể hoàn tác.`
     });
     if (!confirmed || AppState.role !== 'admin' || !AppState.subjects.some(s => s.id === subjectId)) return;
 

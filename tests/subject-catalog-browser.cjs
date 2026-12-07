@@ -116,7 +116,7 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
    await dialog.waitFor({state:'hidden'});assert.equal(deletions.length,0);
    const confirmDelete=async()=>{
     await remove.click();
-    await dialog.locator('input').fill('XÓA MÔN');
+    assert.equal(await dialog.locator('input').count(),0);
     await dialog.getByRole('button',{name:'Xác nhận xóa'}).click();
    };
    denyNext=true;await confirmDelete();

@@ -1,5 +1,5 @@
 import { sanitizeHTML } from '../safe-html.js';
-// A native modal dialog keeps destructive actions behind explicit, typed confirmation.
+// A native modal dialog requires an explicit confirmation, with optional typed text.
 let pending = false;
 export async function requestDestructiveConfirmation({ title, message, phrase }) {
   if (pending) return false;
@@ -9,20 +9,24 @@ export async function requestDestructiveConfirmation({ title, message, phrase })
     dialog.className = 'danger-confirm';
     dialog.setAttribute('aria-labelledby', 'dangerConfirmTitle');
     dialog.setAttribute('aria-describedby', 'dangerConfirmMessage');
-    dialog.innerHTML = sanitizeHTML('<form method="dialog"><h2 id="dangerConfirmTitle"></h2><p id="dangerConfirmMessage"></p><label for="dangerConfirmInput"></label><input id="dangerConfirmInput" autocomplete="off" spellcheck="false"><div><button type="button" data-cancel>Hủy</button><button type="submit" data-confirm disabled>Xác nhận xóa</button></div></form>');
+    const prompt = phrase ? '<label for="dangerConfirmInput"></label><input id="dangerConfirmInput" autocomplete="off" spellcheck="false">' : '';
+    dialog.innerHTML = sanitizeHTML(`<form method="dialog"><h2 id="dangerConfirmTitle"></h2><p id="dangerConfirmMessage"></p>${prompt}<div><button type="button" data-cancel>Hủy</button><button type="submit" data-confirm>Xác nhận xóa</button></div></form>`);
     dialog.querySelector('h2').textContent = title;
     dialog.querySelector('p').textContent = message;
-    dialog.querySelector('label').textContent = `Nhập ${phrase} để xác nhận:`;
     const input = dialog.querySelector('input');
-    const confirm = dialog.querySelector('[data-confirm]');
-    input.addEventListener('input', () => { confirm.disabled = input.value.trim() !== phrase; });
+    if (input) {
+      dialog.querySelector('label').textContent = `Nhập ${phrase} để xác nhận:`;
+      const confirm = dialog.querySelector('[data-confirm]');
+      confirm.disabled = true;
+      input.addEventListener('input', () => { confirm.disabled = input.value.trim() !== phrase; });
+    }
     dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close('cancel'));
     dialog.querySelector('form').addEventListener('submit', event => {
       event.preventDefault();
-      if (input.value.trim() === phrase) dialog.close(phrase);
+      if (!input || input.value.trim() === phrase) dialog.close('confirmed');
     });
     dialog.addEventListener('close', () => {
-      const accepted = dialog.returnValue === phrase;
+      const accepted = dialog.returnValue === 'confirmed';
       dialog.remove(); pending = false; resolve(accepted);
     }, { once: true });
     document.body.append(dialog);
