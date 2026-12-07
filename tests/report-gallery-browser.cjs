@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
    await page.waitForFunction(()=>window.AppState?.students.length===3);
    await page.evaluate(()=>window.switchTab('tab-reports'));
    await page.emulateMedia({reducedMotion:'reduce'});
-   const cards=page.locator('.report-gallery .report-export-card');assert.equal(await cards.count(),5);
+   const cards=page.locator('.report-gallery .report-export-card');assert.equal(await cards.count(),11);
    const positions=await cards.evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};}));
    if(width>640){assert.equal(positions[0].y,positions[1].y);assert.ok(positions[1].x>positions[0].x);assert.equal(positions[2].y,positions[3].y);}else{assert.ok(positions[1].y>positions[0].y);}
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -28,7 +28,26 @@ const {chromium}=require('playwright'),XLSX=require('xlsx'),fs=require('node:fs'
    assert.equal(await page.evaluate(()=>document.activeElement.id),'btnExportRanking');assert.equal(downloads,0);
    await icon.click();assert.equal(await page.locator('#rankingYearSelect').inputValue(),'');await page.locator('#reportExportCancel').click();assert.equal(downloads,0);
    await page.locator('#btnExportClassExcel').click();assert.equal(await page.locator('#reportsClassSelect').isVisible(),true);assert.equal(await page.locator('#rankingYearSelect').isVisible(),false);await page.locator('#reportExportCancel').click();
-   assert.deepEqual(errors,[]);console.log(`PASS: ${width}px gallery, accessible icon buttons, responsive columns, reduced motion, required year and keyboard cancellation`);await context.close();
+   const failedButton=page.locator('#btnExportFailedStudents');
+   const semester=page.locator('#failedStudentsSemesterSelect');
+   await failedButton.click();
+   assert.equal(await semester.locator('option').count(),11);
+   await page.locator('#reportExportConfirm').click();
+   assert.equal(await semester.isVisible(),true);
+   await page.locator('#reportExportCancel').click();assert.equal(downloads,0);
+   await page.evaluate(()=>{
+    window.AppState.grades.s1.math=0;
+    window.AppState.grades.s3={math:3};
+   });
+   await failedButton.click();
+   await semester.selectOption('2');
+   const pending=page.waitForEvent('download');await page.locator('#reportExportConfirm').click();
+   const file=await pending;assert.match(file.suggestedFilename(),/_HK2\.xlsx$/);
+   const book=XLSX.read(fs.readFileSync(await file.path()),{type:'buffer'});
+   const rows=XLSX.utils.sheet_to_json(book.Sheets.Hoc_Vien_Rot_Mon,{header:1});
+   assert.match(rows[1][0],/HỌC KỲ 2/);
+   assert.deepEqual(rows.slice(5).map(row=>[row[0],row[4],row[5]]),[['HV001','Vật lý đại cương (2 tín chỉ)',2]]);
+   assert.deepEqual(errors,[]);console.log(`PASS: ${width}px report gallery, keyboard cancellation, and failed-subject Excel filtered by semester`);await context.close();
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

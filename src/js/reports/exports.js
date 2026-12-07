@@ -578,22 +578,24 @@ export function createReportExports(context) {
     context.writeReportWorkbook(workbook, `Thong_Ke_Ngoai_Ngu_${scope || 'Dai_Doi_460'}_${standard}.xlsx`);
   }
 
-  function exportFailedStudentsExcel() {
+  function exportFailedStudentsExcel(semester = null) {
     if (!['admin', 'company_officer'].includes(context.AppState.role) && !context.AppState.role?.startsWith('class_leader_')) { context.showToast('Tài khoản không có quyền xuất thống kê đơn vị.', 'error'); return; }
+    if (semester !== null && (!Number.isInteger(semester) || semester < 1 || semester > 10)) return;
     const scope = context.getCurrentUserClassScope();
     const selected = scope || (context.AppState.activeTab === 'tab-reports' ? document.getElementById('reportsClassSelect')?.value : 'all') || 'all';
     const exportScope = scope || (selected !== 'all' ? selected : null);
-    const stats = context.computeReportAcademicStats(context.getScopedStudents().filter(student => selected === 'all' || student.class === selected));
+    const students = context.getScopedStudents().filter(student => selected === 'all' || student.class === selected);
+    const stats = context.computeReportAcademicStats(students, semester === null ? 'course' : 'semester', semester);
     const records = context.failedStudentExportRows(stats.debtCadetsList, context.getFullSubjectName);
     const sheet = XLSX.utils.aoa_to_sheet([
-      ['ĐẠI ĐỘI 460'], ['DANH SÁCH HỌC VIÊN RỚT MÔN'], [`Phạm vi: ${exportScope || 'Toàn Đại đội 460'}`], ['Chỉ học phần dưới 4,00; tổng tín chỉ là tổng tín chỉ các học phần rớt.'],
+      ['ĐẠI ĐỘI 460'], [`DANH SÁCH HỌC VIÊN RỚT MÔN${semester === null ? '' : ` – HỌC KỲ ${semester}`}`], [`Phạm vi: ${exportScope || 'Toàn Đại đội 460'}`], ['Chỉ học phần dưới 4,00; tổng tín chỉ là tổng tín chỉ các học phần rớt.'],
       ['Mã học viên', 'Họ và tên', 'Năm sinh', 'Lớp', 'Môn học rớt (tín chỉ)', 'Tổng số tín chỉ rớt'], ...records
     ]);
     sheet['!cols'] = [{ wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 14 }, { wch: 65 }, { wch: 22 }];
     sheet['!rows'] = Array.from({ length: records.length + 5 }, (_, index) => ({ hpt: index < 5 ? 20 : Math.max(24, String(records[index - 5][4]).split('\n').length * 18) }));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, 'Hoc_Vien_Rot_Mon');
-    context.writeReportWorkbook(workbook, `Hoc_Vien_Rot_Mon_${exportScope || 'Dai_Doi_460'}.xlsx`);
+    context.writeReportWorkbook(workbook, `Hoc_Vien_Rot_Mon_${exportScope || 'Dai_Doi_460'}${semester === null ? '' : `_HK${semester}`}.xlsx`);
   }
 
   function exportAcademicAchievementsExcel() {

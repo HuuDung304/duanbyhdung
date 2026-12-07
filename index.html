@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="app-release" content="36877cd85ac8">
+  <meta name="app-release" content="17153e5424a2">
   <script id="theme-preference-bootstrap">
     try {
       document.documentElement.dataset.theme = localStorage.getItem('dd460_display_theme') === 'dark' ? 'dark' : 'light';
@@ -1169,6 +1169,7 @@ body {
         <article id="researchReportCard" class="report-export-card"><h3>Nghiên cứu khoa học</h3><p>Thông tin đề tài, học viên thực hiện, cán bộ hướng dẫn và giải thưởng trong phạm vi tài khoản.</p><div class="report-card-actions"><button type="button" id="researchExport" class="report-download" aria-label="Tải báo cáo nghiên cứu khoa học" title="Tải báo cáo nghiên cứu khoa học"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
 
         <article class="report-export-card export-unit-only"><h3>Bảng điểm lớp</h3><p>Điểm từng môn, tín chỉ, ĐTB học kỳ và cả năm. Gồm các kỳ đã có điểm, kể cả chưa đủ điểm toàn lớp.</p><div class="report-card-actions"><button type="button" id="btnExportClassExcel" class="report-download" aria-label="Tải bảng điểm lớp" title="Tải bảng điểm lớp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
+        <article class="report-export-card export-unit-only"><h3>Học viên rớt môn</h3><p>Xuất danh sách học viên và các môn có điểm dưới 4,00 trong học kỳ đã chọn.</p><div class="report-card-actions"><button type="button" id="btnExportFailedStudents" class="report-download" aria-label="Tải danh sách học viên rớt môn" title="Tải danh sách học viên rớt môn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
         <article class="report-export-card export-unit-only"><h3>Danh sách tiếng Nga</h3><p>Trình độ thực tế, chuẩn yêu cầu và thống kê đạt/chưa đạt. Toàn đơn vị hoặc lớp phụ trách.</p><div class="report-card-actions"><button type="button" id="btnExportLangExcel" class="report-download" aria-label="Tải danh sách tiếng Nga" title="Tải danh sách tiếng Nga"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
         <article class="report-export-card export-unit-only"><h3>Danh sách trích ngang</h3><p>Thông tin quân nhân, liên hệ và thân nhân bố, mẹ; kèm cột ghi chú.</p><div class="report-card-actions"><button type="button" id="btnExportCadetRoster" class="report-download" aria-label="Tải danh sách trích ngang" title="Tải danh sách trích ngang"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
         <article class="report-export-card export-unit-only"><h3>Xếp hạng điểm</h3><p>Xếp hạng theo năm học, đối chiếu Tiếng Nga; tô xanh tối đa 10% và vàng tiếp theo tối đa 25%.</p><div class="report-card-actions"><button type="button" id="btnExportRanking" class="report-download" aria-label="Tải xếp hạng điểm" title="Tải xếp hạng điểm"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg></button><span class="report-file-type" aria-hidden="true">.xlsx</span></div></article>
@@ -1189,6 +1190,7 @@ body {
           <h3 id="reportExportDialogTitle">Tải báo cáo</h3><p id="reportExportDialogDescription"></p>
           <div id="reportClassOption"><label for="reportsClassSelect">Lớp tải bảng điểm</label><select id="reportsClassSelect" aria-label="Chọn lớp tải bảng điểm"></select></div>
           <div id="reportYearOption"><label for="rankingYearSelect">Năm học</label><select id="rankingYearSelect"><option value="">Chọn năm học</option><option value="1">Năm 1</option><option value="2">Năm 2</option><option value="3">Năm 3</option><option value="4">Năm 4</option><option value="5">Năm 5</option></select></div>
+          <div id="reportSemesterOption" hidden><label for="failedStudentsSemesterSelect">Học kỳ</label><select id="failedStudentsSemesterSelect" disabled><option value="">Chọn học kỳ</option><option value="1">Học kỳ 1 · Năm 1</option><option value="2">Học kỳ 2 · Năm 1</option><option value="3">Học kỳ 3 · Năm 2</option><option value="4">Học kỳ 4 · Năm 2</option><option value="5">Học kỳ 5 · Năm 3</option><option value="6">Học kỳ 6 · Năm 3</option><option value="7">Học kỳ 7 · Năm 4</option><option value="8">Học kỳ 8 · Năm 4</option><option value="9">Học kỳ 9 · Năm 5</option><option value="10">Học kỳ 10 · Năm 5</option></select></div>
           <div class="report-dialog-actions"><button type="button" id="reportExportCancel">Hủy</button><button type="submit" id="reportExportConfirm">Tải file</button></div>
         </form>
       </dialog>
@@ -2275,7 +2277,7 @@ body {
     "./src/js/components/interface.js": "./src/js/components/interface.js?v=d1822309129d",
     "./src/js/components/notched-field.js": "./src/js/components/notched-field.js?v=553608c192ae",
     "./src/js/components/readability.js": "./src/js/components/readability.js?v=c57aaebc1109",
-    "./src/js/components/report-center.js": "./src/js/components/report-center.js?v=3dfa5e5cdf8f",
+    "./src/js/components/report-center.js": "./src/js/components/report-center.js?v=85edfd2abcb9",
     "./src/js/components/table-dialogs.js": "./src/js/components/table-dialogs.js?v=8971c1aba736",
     "./src/js/components/theme-settings.js": "./src/js/components/theme-settings.js?v=451e0056392a",
     "./src/js/components/upload-state.js": "./src/js/components/upload-state.js?v=20000299c632",
@@ -2290,12 +2292,12 @@ body {
     "./src/js/database/repository.js": "./src/js/database/repository.js?v=c4cb6fcb8ff8",
     "./src/js/grades.js": "./src/js/grades.js?v=07ad277355fa",
     "./src/js/leave-roster.js": "./src/js/leave-roster.js?v=08dd6ae8d93f",
-    "./src/js/main.js": "./src/js/main.js?v=36877cd85ac8",
+    "./src/js/main.js": "./src/js/main.js?v=17153e5424a2",
     "./src/js/party-nomination.js": "./src/js/party-nomination.js?v=64a60a8512f2",
     "./src/js/profile-rules.js": "./src/js/profile-rules.js?v=3a3bbf350b00",
     "./src/js/report-workbook.js": "./src/js/report-workbook.js?v=177c86449c00",
     "./src/js/reports/dashboard.js": "./src/js/reports/dashboard.js?v=ecacb5e5a926",
-    "./src/js/reports/exports.js": "./src/js/reports/exports.js?v=2c1c05749a83",
+    "./src/js/reports/exports.js": "./src/js/reports/exports.js?v=ae1a5c4188b3",
     "./src/js/reports/statistics.js": "./src/js/reports/statistics.js?v=0a69fc665d3a",
     "./src/js/reports/year-breakdown.js": "./src/js/reports/year-breakdown.js?v=599b847f964a",
     "./src/js/research/detail.js": "./src/js/research/detail.js?v=761f0ac98d8a",
@@ -2314,7 +2316,7 @@ body {
   }
 }
   </script>
-  <script type="module" src="./src/js/main.js?v=36877cd85ac8"></script>
+  <script type="module" src="./src/js/main.js?v=17153e5424a2"></script>
   <script type="module" src="./src/js/components/expanding-rail.js?v=458ce093c8b5"></script>
   <script type="module" src="./src/js/components/notched-field.js?v=553608c192ae"></script>
   <script type="module" src="./src/js/components/bento-dashboard.js?v=c76ec853266e"></script>

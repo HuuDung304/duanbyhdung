@@ -29,22 +29,32 @@ export async function requestReportOptions(kind) {
   if (kind === 'class' && getCurrentUserClassScope()) return true;
   const dialog = $('reportExportDialog');
   if (!dialog) return false;
+  const options = [
+    { kind: 'class', group: 'reportClassOption', select: 'reportsClassSelect', title: 'Tải bảng điểm lớp', description: 'Chọn lớp cần tải bảng điểm.' },
+    { kind: 'year', group: 'reportYearOption', select: 'rankingYearSelect', title: 'Tải xếp hạng điểm', description: 'Chọn năm học để xếp hạng và tải file.' },
+    { kind: 'semester', group: 'reportSemesterOption', select: 'failedStudentsSemesterSelect', title: 'Tải danh sách học viên rớt môn', description: 'Chọn học kỳ cần xuất danh sách.' }
+  ];
+  const selected = options.find(option => option.kind === kind);
+  if (!selected) return false;
   exportDialogPending = true;
-  const year = kind === 'year';
-  $('reportClassOption').hidden = year;
-  $('reportYearOption').hidden = !year;
-  $('reportsClassSelect').required = !year;
-  $('rankingYearSelect').required = year;
-  $('reportsClassSelect').disabled = year;
-  $('rankingYearSelect').disabled = !year;
-  if (year) $('rankingYearSelect').value = '';
-  $('reportExportDialogTitle').textContent = year ? 'Tải xếp hạng điểm' : 'Tải bảng điểm lớp';
-  $('reportExportDialogDescription').textContent = year ? 'Chọn năm học để xếp hạng và tải file.' : 'Chọn lớp cần tải bảng điểm.';
+  for (const option of options) {
+    const active = option === selected;
+    $(option.group).hidden = !active;
+    $(option.select).required = active;
+    $(option.select).disabled = !active;
+  }
+  if (kind !== 'class') $(selected.select).value = '';
+  $('reportExportDialogTitle').textContent = selected.title;
+  $('reportExportDialogDescription').textContent = selected.description;
   return new Promise(resolve => {
-    dialog.addEventListener('close', () => { exportDialogPending = false; resolve(dialog.returnValue === 'download'); }, { once: true });
+    dialog.addEventListener('close', () => {
+      exportDialogPending = false;
+      $('reportsClassSelect').disabled = Boolean(getCurrentUserClassScope()) || AppState.role === 'student';
+      resolve(dialog.returnValue === 'download');
+    }, { once: true });
     dialog.returnValue = '';
     dialog.showModal();
-    $(year ? 'rankingYearSelect' : 'reportsClassSelect').focus();
+    $(selected.select).focus();
   });
 }
 $('reportExportCancel')?.addEventListener('click', () => $('reportExportDialog').close('cancel'));

@@ -1074,7 +1074,13 @@ function registerGlobalEventDelegation() {
     }
 
     if (target.closest('#btnExportLanguageSummary')) { e.preventDefault(); exportDashboardLanguageExcel(); return; }
-    if (target.closest('#btnExportFailedStudents')) { e.preventDefault(); exportFailedStudentsExcel(); return; }
+    if (target.closest('#btnExportFailedStudents')) {
+      e.preventDefault();
+      if (await requestReportOptions('semester')) {
+        exportFailedStudentsExcel(Number(document.getElementById('failedStudentsSemesterSelect').value));
+      }
+      return;
+    }
 
     if (target.closest('#btnExportLangExcel')) {
       e.preventDefault();
